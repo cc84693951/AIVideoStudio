@@ -2,15 +2,45 @@
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::{fs, io::{Read,Write}, net::{TcpListener,TcpStream,SocketAddr}, path::Path, process::{Child, Command, Stdio}, sync::Mutex, time::{Duration,Instant,SystemTime,UNIX_EPOCH}};
+use std::{fs, io::{Read,Write}, net::{TcpListener,TcpStream,SocketAddr}, path::{Path,PathBuf}, process::{Child, Command, Stdio}, sync::Mutex, time::{Duration,Instant,SystemTime,UNIX_EPOCH}};
 use tauri::{path::BaseDirectory, Manager, RunEvent};
 
 struct Sidecar(Mutex<Child>);
 struct RuntimeEndpoints {sidecar_port:u16,gateway_port:u16,instance_id:String,local_auth_capability:String}
 struct NativeInstanceLock {_file:fs::File}
 
+fn native_data_directory(app:&tauri::App)->Result<PathBuf,Box<dyn std::error::Error>> {
+    let error=match app.path().app_local_data_dir(){Ok(directory)=>return Ok(directory),Err(error)=>error};
+    #[cfg(target_os="macos")]
+    if let Some(account_directory)=std::env::var_os("HOME").map(PathBuf::from).filter(|directory|directory.is_absolute()){
+        return Ok(account_directory.join("Library/Application Support").join(&app.config().identifier));
+    }
+    Err(format!("无法定位本机数据目录: {error}").into())
+}
+
+fn bundled_sidecar_directory(app:&tauri::App)->Result<PathBuf,Box<dyn std::error::Error>> {
+    let node=if cfg!(windows){"node.exe"}else{"node"};
+    let reason=match app.path().resolve("sidecar",BaseDirectory::Resource){
+        Ok(directory) if directory.join(node).is_file()=>return Ok(directory),
+        Ok(directory)=>format!("组件目录缺失: {}",directory.display()),
+        Err(error)=>error.to_string()
+    };
+    // Resolve from the running .app as well when Tauri's early path cache is
+    // unavailable, including copies installed from a mounted disk image.
+    #[cfg(target_os="macos")]
+    if let Ok(executable)=std::env::current_exe(){
+        if let Some(macos)=executable.parent().filter(|directory|directory.file_name().is_some_and(|name|name=="MacOS")){
+            if let Some(contents)=macos.parent().filter(|directory|directory.file_name().is_some_and(|name|name=="Contents")){
+                let directory=contents.join("Resources/sidecar");
+                if directory.join(node).is_file(){return Ok(directory);}
+            }
+        }
+    }
+    Err(format!("无法定位内置服务组件，请完整安装应用: {reason}").into())
+}
+
 fn lock_instance(app:&tauri::App)->Result<NativeInstanceLock,Box<dyn std::error::Error>> {
-    let base=app.path().app_local_data_dir()?;
+    let base=native_data_directory(app)?;
     let state=std::env::var_os("STUDIO_STATE_ROOT").map(std::path::PathBuf::from).unwrap_or_else(||base.join(".studio-state"));
     let state=if state.is_absolute(){state}else{base.join(state)};fs::create_dir_all(&state)?;
     let mut options=fs::OpenOptions::new();options.read(true).write(true).create(true);
@@ -28,9 +58,9 @@ fn launch_sidecar(app: &tauri::App, endpoints:&RuntimeEndpoints) -> Result<Child
         command = Command::new("node");
         command.args(["--import", "tsx", "packages/agent-interface/src/sidecar-server.ts"]);
     } else {
-        cwd = app.path().app_local_data_dir()?;
+        cwd = native_data_directory(app)?;
         fs::create_dir_all(&cwd)?;
-        let resource = app.path().resolve("sidecar", BaseDirectory::Resource)?;
+        let resource = bundled_sidecar_directory(app)?;
         command = Command::new(resource.join(if cfg!(windows){"node.exe"}else{"node"}));
         // Preserve the entry path: Node's realpath traversal can fail at an exFAT drive root.
         command.arg("--preserve-symlinks-main").arg(resource.join("sidecar.mjs")).arg("--serve");

@@ -106,10 +106,9 @@ model=root/'asr';model.mkdir(exist_ok=True)
 for item in shared['model']['files']:
  record={**item,'url':'https://huggingface.co/'+shared['model']['repo']+'/resolve/main/'+item['name']}
  shutil.copy2(fetch(record,item['name']),model/item['name'])
-with urllib.request.urlopen(shared['model']['licenseApi']) as response:
- import base64
- license_text=base64.b64decode(json.load(response)['content']).decode()
-(model/'LICENSE.txt').write_text(license_text)
+license_source=project/lock['asrLicense']['file']
+if digest(license_source)!=lock['asrLicense']['sha256']:raise RuntimeError('ASR license hash mismatch')
+shutil.copy2(license_source,model/'LICENSE.txt')
 fonts=root/'fonts';fonts.mkdir(exist_ok=True)
 shutil.copy2(project/'scripts/macos-fonts.conf',fonts/'fonts.conf')
 shutil.copy2(fetch(lock['font'],'NotoSansCJKsc-Regular.otf'),fonts/'NotoSansCJKsc-Regular.otf')

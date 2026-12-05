@@ -11,3 +11,4 @@
 *.ico binary
 *.icns binary
 ClipForge功能对照.md -text
+/scripts/third-party/FireRedASR2S-LICENSE.txt text eol=lf

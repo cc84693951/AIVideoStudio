@@ -68,6 +68,13 @@ try:
   else:raise RuntimeError('Owned FFmpeg survived native exit')
  subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
  result.update(cleanup=True,bundleSignaturePreservedAfterRun=True,passed=True)
+except Exception as error:
+ result['failure']=str(error)[-2000:]
+ diagnostics=(work/'native.log').read_text(errors='replace')[-10000:]
+ sidecar_log=Path.home()/'Library/Application Support/com.studioplatform.videostudio/.sidecar.log'
+ if sidecar_log.is_file():diagnostics+='\nSIDE CAR:\n'+sidecar_log.read_text(errors='replace')[-10000:]
+ (root/'release'/('diagnostic-native-macOS-'+platform.machine()+'.txt')).write_text(diagnostics)
+ raise
 finally:
  if process.poll() is None:process.terminate();process.wait(timeout=15)
  log.close()
