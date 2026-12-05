@@ -783,7 +783,7 @@ export async function renderTimelineMp4(
   } catch (error) {
     if (
       encoder === softwareH264Encoder() ||
-      !/encoder|nvenc|qsv|amf|h264_mf|device/i.test(String(error))
+      !/encoder|nvenc|qsv|amf|h264_mf|videotoolbox|device/i.test(String(error))
     )
       throw error;
     encoderUsed = softwareH264Encoder();

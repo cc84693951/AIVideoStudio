@@ -10,6 +10,7 @@ export type H264EncoderName =
   | "h264_nvenc"
   | "h264_qsv"
   | "h264_amf"
+  | "h264_videotoolbox"
   | "h264_mf"
   | "libopenh264"
   | "libx264";
@@ -18,6 +19,7 @@ const ENCODER_PRIORITY: H264EncoderName[] = [
   "h264_nvenc",
   "h264_qsv",
   "h264_amf",
+  "h264_videotoolbox",
   "h264_mf",
   "libopenh264",
   "libx264",
@@ -48,7 +50,7 @@ export function detectPreferredH264Encoder(ffmpegBin = process.env.FFMPEG_BIN??"
   } catch {
     // Fallback if ffmpeg is not yet attached
   }
-  return "h264_mf";
+  return process.platform === "darwin" ? "h264_videotoolbox" : "h264_mf";
 }
 
 export interface RawFrameRenderOptions {
