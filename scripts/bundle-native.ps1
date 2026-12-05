@@ -9,7 +9,7 @@ $studioTargetRelease=Join-Path $studioTarget 'release'
 New-Item -ItemType Directory -Path $studioTargetRelease -Force | Out-Null
 Copy-Item -LiteralPath $studioExe -Destination (Join-Path $studioTargetRelease 'ai-video-studio-shell.exe')
 $env:CARGO_TARGET_DIR=$studioTarget
-$env:PATH=(Join-Path $env:USERPROFILE '.cargo/bin')+';'+$env:PATH
+$env:PATH=(Join-Path $studioProject 'packages/desktop-app/src-tauri/resources/sidecar')+';'+(Join-Path $env:USERPROFILE '.cargo/bin')+';'+$env:PATH
 $env:NODE_TLS_REJECT_UNAUTHORIZED='1'
 $env:NODE_USE_SYSTEM_CA='1'
 Push-Location (Join-Path $studioProject 'packages/desktop-app')

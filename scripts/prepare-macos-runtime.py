@@ -37,7 +37,7 @@ run(python,'-m','pip','install','--no-index','--find-links',wheels,'--require-ha
 run(python,'-I','-c','import edge_tts,sherpa_onnx,numpy,yt_dlp;print("Portable macOS Python ready")')
 
 # Homebrew supplies only dynamically linked LGPL/permissive libraries. No GPL codecs.
-formulae=['openh264','libass','freetype','fontconfig','harfbuzz','fribidi','lame','opus','webp','pkgconf']
+formulae=['openh264','libass','freetype','fontconfig','harfbuzz','fribidi','lame','opus','webp','pkgconf','nasm','dav1d']
 run('brew','install',*formulae)
 prefix=subprocess.check_output(['brew','--prefix'],text=True).strip()
 ffmpeg=root/'ffmpeg';source=root/'build'/'ffmpeg-8.1.4'
@@ -45,7 +45,7 @@ if not (ffmpeg/'bin/ffmpeg').is_file():
  source.parent.mkdir(exist_ok=True)
  extract(fetch(lock['ffmpeg'],'ffmpeg-8.1.4.tar.xz'),source.parent)
  environment={**os.environ,'PKG_CONFIG_PATH':prefix+'/lib/pkgconfig:'+prefix+'/share/pkgconfig','MACOSX_DEPLOYMENT_TARGET':'15.0'}
- run(source/'configure','--prefix='+str(ffmpeg),'--disable-gpl','--disable-nonfree','--enable-shared','--disable-static','--disable-debug','--disable-doc','--enable-libopenh264','--enable-libass','--enable-libfreetype','--enable-libfontconfig','--enable-libharfbuzz','--enable-libmp3lame','--enable-libopus','--enable-libwebp','--enable-videotoolbox','--enable-audiotoolbox','--enable-rpath','--extra-cflags=-I'+prefix+'/include','--extra-ldflags=-L'+prefix+'/lib',cwd=source,env=environment)
+ run(source/'configure','--prefix='+str(ffmpeg),'--disable-gpl','--disable-nonfree','--disable-autodetect','--enable-zlib','--enable-bzlib','--enable-iconv','--enable-shared','--disable-static','--disable-debug','--disable-doc','--enable-libopenh264','--enable-libass','--enable-libfreetype','--enable-libfontconfig','--enable-libharfbuzz','--enable-libmp3lame','--enable-libopus','--enable-libwebp','--enable-libdav1d','--enable-videotoolbox','--enable-audiotoolbox','--enable-rpath','--extra-cflags=-I'+prefix+'/include','--extra-ldflags=-L'+prefix+'/lib',cwd=source,env=environment)
  run('make','-j',str(os.cpu_count() or 2),cwd=source,env=environment)
  run('make','install',cwd=source,env=environment)
 
@@ -86,9 +86,11 @@ for formula in inventory['formulae']:
  for file in cellar.rglob('*'):
   if file.is_file() and file.name.upper().startswith(('LICENSE','COPYING','COPYRIGHT')):
    destination=notices/name/file.relative_to(cellar);destination.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(file,destination)
-(notices/'BUILD-SOURCES.json').write_text(json.dumps({'ffmpeg':lock['ffmpeg'],'configure':subprocess.check_output([str(ffmpeg/'bin/ffmpeg'),'-buildconf'],stderr=subprocess.STDOUT,text=True),'sourceBuild':'scripts/prepare-macos-runtime.py','dynamicLibrariesReplaceable':True},indent=2)+'\n')
 for file in seen:
  if file.is_file():run('codesign','--force','--sign','-',file)
+buildconf=subprocess.run([str(ffmpeg/'bin/ffmpeg'),'-buildconf'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+if buildconf.returncode:raise RuntimeError('Relocated FFmpeg did not start: '+buildconf.stdout[-8000:])
+(notices/'BUILD-SOURCES.json').write_text(json.dumps({'ffmpeg':lock['ffmpeg'],'configure':buildconf.stdout,'sourceBuild':'scripts/prepare-macos-runtime.py','dynamicLibrariesReplaceable':True},indent=2)+'\n')
 
 model=root/'asr';model.mkdir(exist_ok=True)
 for item in shared['model']['files']:
