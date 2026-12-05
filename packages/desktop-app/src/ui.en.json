@@ -1726,5 +1726,15 @@
   "复制全量备份命令": "Copy full backup command",
   "复制恢复命令": "Copy restore command",
   "命令已复制；退出软件后在 PowerShell 运行。": "Command copied. Exit the app, then run it in PowerShell.",
-  "恢复时先将当前数据目录改名保留。迁移工具校验每个文件，并更新素材与剪映草稿路径。Windows加密密钥在原账户可恢复，换Windows账户需重新填写。": "Keep the existing data directories under different names before restoring. Migration verifies every file and updates media and Jianying draft paths. Windows-encrypted keys restore under the original account; enter them again under a different Windows account."
+  "恢复时先将当前数据目录改名保留。迁移工具校验每个文件，并更新素材与剪映草稿路径。Windows加密密钥在原账户可恢复，换Windows账户需重新填写。": "Keep the existing data directories under different names before restoring. Migration verifies every file and updates media and Jianying draft paths. Windows-encrypted keys restore under the original account; enter them again under a different Windows account.",
+  "密钥使用当前系统账户加密保存，页面不会回显完整密钥。": "Keys are encrypted for the current system account. Full keys are never displayed on this page.",
+  "平台配置已用当前系统账户加密保存": "Provider connection encrypted and saved for the current system account",
+  "命令已复制；退出软件后在 {0} 运行。": "Command copied. Exit the app, then run it in {0}.",
+  "恢复时先将当前数据目录改名保留。迁移工具校验每个文件，并更新素材与剪映草稿路径。跨电脑、账户或操作系统迁移时需要重新配置密钥。": "Keep the existing data directories under different names before restoring. Migration verifies every file and updates media and Jianying draft paths. Configure keys again when moving to a different computer, account or operating system.",
+  "macOS钥匙串加解密失败，请在原系统账户内恢复或重新配置密钥": "macOS Keychain encryption failed. Restore from the original system account or configure the keys again.",
+  "本机连接无法解密，请在启动工作台的系统账户内使用CLI/MCP": "The local connection could not be decrypted. Use CLI/MCP from the same system account that launched the studio.",
+  "需要原生窗口或当前系统账户的CLI/MCP连接凭据": "Use the native window or CLI/MCP credentials from the current system account.",
+  "本机设备身份无法解密，请在原系统账户内恢复；不会降级为匿名服务": "The local identity could not be decrypted. Restore it from the original system account. Anonymous access stays disabled.",
+  "本机模型网关": "Local model gateway",
+  "Ollama 本地": "Local Ollama"
 }

@@ -13,6 +13,6 @@ export function DataBackupPanel(){
   {locations&&[['项目数据',locations.state],['交付文件',locations.outputs],['模型与账户配置',locations.gateway]].map(([label,value])=><label key={label}>{uiText(label)}<input readOnly value={value}/></label>)}
   <label>{uiText('完整备份目录')}<input value={directory} onChange={event=>setDirectory(event.target.value)} placeholder={uiText('输入一个新的本机备份目录')}/></label>
   <div className="actions"><button disabled={!locations||!directory.trim()} onClick={()=>void copy()}>{uiText('复制全量备份命令')}</button><button disabled={!locations||!directory.trim()} onClick={()=>void copy(true)}>{uiText('复制恢复命令')}</button></div>
-  <small>{uiText('恢复时先将当前数据目录改名保留。迁移工具校验每个文件，并更新素材与剪映草稿路径。Windows加密密钥在原账户可恢复，换Windows账户需重新填写。')}</small><output role="status">{uiText(notice)}</output>
+  <small>{uiText('恢复时先将当前数据目录改名保留。迁移工具校验每个文件，并更新素材与剪映草稿路径。跨电脑、账户或操作系统迁移时需要重新配置密钥。')}</small><output role="status">{uiText(notice)}</output>
  </section>;
 }

@@ -124,7 +124,7 @@ export function createSidecarHttpServer(options:{storyboardIntervalMs?:number;sc
     const requestPath=new URL(req.url??"/","http://127.0.0.1").pathname;
     if(ciWebviewProbe&&origin==='tauri://localhost'&&requestPath==='/v1/setup/status'&&req.method==='GET')res.once('finish',()=>{if(res.statusCode===200)ciWebviewReady=true;});
     const needsCapability=(Boolean(localCapability)&&(!["GET","HEAD"].includes(req.method??"")||requestPath==="/v1/auth/session"))||(requestPath==="/v1/auth/local"&&req.method==="POST");
-    if(needsCapability&&!sameCapability(req.headers["x-studio-local-auth"],localCapability)){res.writeHead(403,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify({error:"需要原生窗口或当前Windows账户的CLI/MCP连接凭据"}));return;}
+    if(needsCapability&&!sameCapability(req.headers["x-studio-local-auth"],localCapability)){res.writeHead(403,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify({error:"需要原生窗口或当前系统账户的CLI/MCP连接凭据"}));return;}
     const readJson = async () => {
       const chunks: Buffer[] = [];
       if (!req.headers["content-type"]?.startsWith("application/json"))

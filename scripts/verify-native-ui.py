@@ -2,6 +2,7 @@ from pathlib import Path
 from urllib.parse import quote
 import json,time,uuid,urllib.request,wave,re,os,subprocess,hashlib
 from playwright.sync_api import sync_playwright,expect
+from mcp_package_probe import probe_package_mcp
 out=Path("实片验收/功能对齐验收")
 manifest=json.loads((out/"native-run.json").read_text("utf-8-sig"))
 reportdir=Path(manifest["root"])
@@ -123,6 +124,7 @@ with sync_playwright() as runtime:
  assert listed.returncode==0,listed.stderr
  assert any(item.get('name')==title or title in str(item) for item in json.loads(listed.stdout)),listed.stdout
  assert context['local_auth_capability'] not in listed.stdout
+ packaged_mcp=probe_package_mcp(payload,cli_env,title)
  voice=reportdir/'cleanup-voice.wav'
  with wave.open(str(voice),'wb') as wav:
   wav.setnchannels(1);wav.setsampwidth(2);wav.setframerate(16000);wav.writeframes(bytes(16000*2*300))
@@ -134,6 +136,7 @@ with sync_playwright() as runtime:
  assert len(context.pop("local_auth_capability"))==64
  result={"passed":True,"nativeBridge":True,"bundledRuntimeAllReady":True,"packagedCliAutoConnection":True,"systemPathStripped":True,"gatewayAutomatic":True,"upload":True,"projectCreation":True,"deepReload":True,"jobId":job["id"],"batchId":request["requestId"],"cleanupPending":True,"runtimeContext":context,"sidecarHealth":own_health,"gatewayHealth":health,"fixedPortRequests":fixed,"modelPresetCount":11,"firstSetup":True,"sharedSession":True,"localAuthentication":True,"paidDispatchRemainedOff":True,"cliInvoked":False}
  result['nativeMotionElement']=True
+ result['packagedMcp']=packaged_mcp
  result['nativeActualFileDownload']=str(native_saved)
  result['fullRecipeCount']=391
  result['dataBackupToolIncluded']=all((payload/name).is_file() for name in ['studio-data-backup.py','studio-data-backup.cmd','DATA-BACKUP.md'])

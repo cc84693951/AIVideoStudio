@@ -8,6 +8,14 @@ if([IO.DriveInfo]::new([IO.Path]::GetPathRoot($studioTarget)).DriveFormat -ne 'N
 $studioTargetRelease=Join-Path $studioTarget 'release'
 New-Item -ItemType Directory -Path $studioTargetRelease -Force | Out-Null
 Copy-Item -LiteralPath $studioExe -Destination (Join-Path $studioTargetRelease 'ai-video-studio-shell.exe')
+# A newly copied EXE may briefly be held by the system scanner. The bundler must
+# be able to write its NSIS marker before compression begins.
+$studioMarkerWritable=$false
+for($studioAttempt=0;$studioAttempt -lt 30;$studioAttempt++){
+ try{$studioProbe=[IO.File]::Open((Join-Path $studioTargetRelease 'ai-video-studio-shell.exe'),[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None);$studioProbe.Dispose();$studioMarkerWritable=$true;break}catch{Start-Sleep -Milliseconds 500}
+}
+if(-not $studioMarkerWritable){throw '临时EXE仍被占用，未开始压缩安装包'}
+Start-Sleep -Milliseconds 500
 $env:CARGO_TARGET_DIR=$studioTarget
 $env:PATH=(Join-Path $studioProject 'packages/desktop-app/src-tauri/resources/sidecar')+';'+(Join-Path $env:USERPROFILE '.cargo/bin')+';'+$env:PATH
 $env:NODE_TLS_REJECT_UNAUTHORIZED='1'

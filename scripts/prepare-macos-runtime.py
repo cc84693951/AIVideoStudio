@@ -1,7 +1,7 @@
 """Build an LGPL media runtime and portable Python for the current macOS architecture."""
 from pathlib import Path
 from datetime import datetime, timezone
-import hashlib,json,os,platform,shutil,ssl,subprocess,sys,tarfile,urllib.request
+import hashlib,json,os,platform,shutil,ssl,subprocess,sys,tarfile,urllib.request,time
 
 project=Path(__file__).resolve().parent.parent
 root=project/'.portable-runtime'
@@ -20,12 +20,33 @@ def fetch(item,name):
  file=cache/name
  if file.is_file() and digest(file)==item['sha256']:return file
  temporary=file.with_suffix('.part')
- with urllib.request.urlopen(urllib.request.Request(item['url'],headers={'User-Agent':'AIVideoStudio-runtime'}),context=ssl.create_default_context(),timeout=60) as source,temporary.open('wb') as target:shutil.copyfileobj(source,target,1024*1024)
- if digest(temporary)!=item['sha256']:raise RuntimeError('SHA256 mismatch: '+name)
- temporary.replace(file);return file
+ urls=[item['url']]
+ if item['url'].startswith('https://huggingface.co/'):urls.append(item['url'].replace('https://huggingface.co/','https://hf-mirror.com/',1))
+ failure=None
+ for url in urls:
+  for attempt in range(3):
+   try:
+    offset=temporary.stat().st_size if temporary.exists() else 0
+    headers={'User-Agent':'AIVideoStudio-runtime'}
+    if offset:headers['Range']='bytes='+str(offset)+'-'
+    with urllib.request.urlopen(urllib.request.Request(url,headers=headers),context=ssl.create_default_context(),timeout=60) as source:
+     append=bool(offset and source.status==206)
+     if append and not source.headers.get('Content-Range','').startswith('bytes '+str(offset)+'-'):raise RuntimeError('Invalid partial response')
+     with temporary.open('ab' if append else 'wb') as target:shutil.copyfileobj(source,target,1024*1024)
+    if digest(temporary)!=item['sha256']:
+     temporary.unlink(missing_ok=True);raise RuntimeError('SHA256 mismatch: '+name)
+    temporary.replace(file);return file
+   except Exception as error:
+    failure=error
+    if attempt<2:time.sleep(attempt+1)
+ raise RuntimeError('Verified download failed after retries: '+name) from failure
 def run(*args,**kwargs):return subprocess.run([str(a) for a in args],check=True,**kwargs)
 def extract(file,destination):
  with tarfile.open(file) as archive:archive.extractall(destination,filter='data')
+# Fetch the large model before compiling, so a network outage does not discard
+# an otherwise expensive media-toolchain build.
+for item in shared['model']['files']:
+ fetch({**item,'url':'https://huggingface.co/'+shared['model']['repo']+'/resolve/main/'+item['name']},item['name'])
 python_archive=fetch(lock['python'][arch],'python-'+arch+'.tar.gz')
 if not (root/'python/bin/python3').is_file():extract(python_archive,root)
 python=root/'python/bin/python3'
