@@ -1,17 +1,25 @@
 """Boot the packaged native app with isolated state and verify its local runtime."""
 from pathlib import Path
-import hashlib,json,os,platform,signal,subprocess,tempfile,time,urllib.request,wave
+import hashlib,json,os,platform,signal,subprocess,tempfile,time,urllib.request,wave,shutil
 root=Path(__file__).resolve().parent.parent
-app=root/'packages/desktop-app/src-tauri/target/release/bundle/macos/AIVideoStudio.app'
-payload=app/'Contents/Resources/sidecar'
 work=Path(tempfile.mkdtemp(prefix='studio-packaged-app-'))
+arch='arm64' if platform.machine()=='arm64' else 'x64'
+version=json.loads((root/'packages/desktop-app/src-tauri/tauri.conf.json').read_text())['version']
+dmg=root/'release'/('AIVideoStudio_'+version+'_macOS_'+arch+'.dmg')
+mount=work/'mounted';mount.mkdir()
+subprocess.run(['hdiutil','attach','-readonly','-nobrowse','-mountpoint',str(mount),str(dmg)],check=True)
+app=work/'Applications'/'AIVideoStudio.app'
+try:shutil.copytree(mount/'AIVideoStudio.app',app,symlinks=True)
+finally:subprocess.run(['hdiutil','detach',str(mount)],check=True)
+subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
+payload=app/'Contents/Resources/sidecar'
 with wave.open(str(work/'voice.wav'),'wb') as voice:
  voice.setnchannels(1);voice.setsampwidth(2);voice.setframerate(16000);voice.writeframes(bytes(16000*2*300))
 subprocess.run([str(payload/'runtime/ffmpeg/bin/ffmpeg'),'-v','error','-f','lavfi','-i','color=c=blue:s=64x64','-frames:v','1',str(work/'fixture.png')],check=True)
 env={**os.environ,'STUDIO_STATE_ROOT':str(work/'state'),'STUDIO_EXPORT_ROOT':str(work/'outputs'),'STUDIO_GATEWAY_STATE_ROOT':str(work/'gateway'),'NEOWOW_ALLOW_PAID_DISPATCH':'0','NODE_TLS_REJECT_UNAUTHORIZED':'1','NODE_USE_SYSTEM_CA':'1','PATH':'/usr/bin:/bin:/usr/sbin:/sbin'}
 log=(work/'native.log').open('w')
 process=subprocess.Popen([str(app/'Contents/MacOS/ai-video-studio-shell')],env=env,stdout=log,stderr=log)
-result={'passed':False,'platform':'macOS','arch':platform.machine(),'isolatedState':True,'paidDispatchRemainedOff':True}
+result={'passed':False,'platform':'macOS','arch':platform.machine(),'isolatedState':True,'actualDmgMounted':True,'installedAppCopy':True,'paidDispatchRemainedOff':True}
 try:
  connection=work/'state/native-connection.json'
  deadline=time.monotonic()+120
@@ -51,9 +59,11 @@ try:
   time.sleep(.1)
  else:raise RuntimeError('Owned sidecar survived native exit')
  for pid in children:
-  try:os.kill(pid,0)
-  except ProcessLookupError:continue
-  raise RuntimeError('Owned FFmpeg survived native exit')
+  for _ in range(50):
+   try:os.kill(pid,0)
+   except ProcessLookupError:break
+   time.sleep(.1)
+  else:raise RuntimeError('Owned FFmpeg survived native exit')
  result.update(cleanup=True,passed=True)
 finally:
  if process.poll() is None:process.terminate();process.wait(timeout=15)

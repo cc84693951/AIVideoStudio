@@ -5,7 +5,7 @@ on:
     paths: ['packages/**', 'scripts/**', 'package*.json', 'tsconfig.json', '.github/workflows/macos-build.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: macos-${{ github.ref }}
   cancel-in-progress: true
@@ -57,14 +57,19 @@ jobs:
         run: |
           python scripts/prepare-ci-keychain.py
           python scripts/verify-macos-app.py
+      - name: Stage verified installers in draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./packages/desktop-app/src-tauri/tauri.conf.json').version")
+          test "$(gh release view "v$version" --json isDraft --jq .isDraft)" = true
+          gh release upload "v$version" release/*.dmg release/*.zip release/*.txt release/*.json --clobber
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: macOS-${{ matrix.arch }}
           path: |
-            release/*.dmg
-            release/*.zip
             release/*.txt
             release/*.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 1
