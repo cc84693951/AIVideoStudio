@@ -10,6 +10,7 @@
 !/pnpm-workspace.yaml
 !/tsconfig.json
 !/README.md
+!/FEATURE-COVERAGE.md
 !/BUILDING.md
 !/DATA-BACKUP.md
 !/THIRD-PARTY.md
