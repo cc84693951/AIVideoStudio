@@ -52,6 +52,7 @@ if not (ffmpeg/'bin/ffmpeg').is_file():
 # Flatten every non-system dependency into lib/, then replace absolute Homebrew paths.
 library=ffmpeg/'lib';library.mkdir(exist_ok=True)
 queue=list((ffmpeg/'bin').glob('*'))+list(library.glob('*.dylib'));seen=set();used_formulae=set(formulae)
+origins={file:file.resolve() for file in queue}
 while queue:
  file=queue.pop()
  if file in seen or not file.is_file():continue
@@ -59,13 +60,22 @@ while queue:
  if 'Mach-O' not in subprocess.check_output(['file','-b',str(file)],text=True):continue
  for line in subprocess.check_output(['otool','-L',str(file)],text=True).splitlines()[1:]:
   dependency=line.strip().split(' (',1)[0]
-  if dependency.startswith(('/usr/lib/','/System/Library/','@')):continue
-  original=Path(dependency)
+  if dependency.startswith(('/usr/lib/','/System/Library/')):continue
+  if dependency.startswith('@'):
+   origin=origins.get(file,file).parent
+   name=Path(dependency).name
+   candidates=[]
+   if dependency.startswith('@loader_path/'):candidates.append(origin/dependency.removeprefix('@loader_path/'))
+   if dependency.startswith('@executable_path/'):candidates.append(ffmpeg/'bin'/dependency.removeprefix('@executable_path/'))
+   candidates.extend([origin/name,Path(prefix)/'lib'/name,library/name])
+   original=next((candidate.resolve() for candidate in candidates if candidate.is_file()),None)
+   if original is None:raise RuntimeError('Unresolved relative dylib: '+dependency+' from '+str(file))
+  else:original=Path(dependency).resolve()
   if not original.is_file():raise RuntimeError('Unresolved dylib: '+dependency)
   resolved=original.resolve().parts
   if 'Cellar' in resolved:used_formulae.add(resolved[resolved.index('Cellar')+1])
   copied=library/original.name
-  if copied!=file and not copied.exists():shutil.copy2(original,copied);queue.append(copied)
+  if copied!=file and not copied.exists():shutil.copy2(original,copied);origins[copied]=original;queue.append(copied)
   relative='@executable_path/../lib/'+original.name if file.parent==ffmpeg/'bin' else '@loader_path/'+original.name
   run('install_name_tool','-change',dependency,relative,file)
  lines=subprocess.check_output(['otool','-l',str(file)],text=True).splitlines()
