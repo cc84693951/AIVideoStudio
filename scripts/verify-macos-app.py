@@ -1,6 +1,7 @@
 """Boot the packaged native app with isolated state and verify its local runtime."""
 from pathlib import Path
 import hashlib,json,os,platform,signal,subprocess,tempfile,time,urllib.request,wave,shutil
+from mcp_package_probe import probe_package_mcp
 root=Path(__file__).resolve().parent.parent
 work=Path(tempfile.mkdtemp(prefix='studio-packaged-app-'))
 arch='arm64' if platform.machine()=='arm64' else 'x64'
@@ -31,6 +32,7 @@ try:
  cli=subprocess.run([str(payload/'node'),'--preserve-symlinks-main',str(payload/'cli.mjs'),'list','--json'],env=env,capture_output=True,text=True,timeout=90)
  if cli.returncode:raise RuntimeError('Packaged CLI failed: '+cli.stderr)
  if not isinstance(json.loads(cli.stdout),list):raise RuntimeError('Invalid CLI response')
+ result['packagedMcp']=probe_package_mcp(payload,env)
  # Read setup through a bundled helper; it validates the native connection before use.
  helper=root/'scripts/verify-macos-connection.mjs'
  # This temporary CI fixture accesses only this isolated app's own entry.
