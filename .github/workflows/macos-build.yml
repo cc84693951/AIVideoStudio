@@ -1,0 +1,67 @@
+name: Build and verify macOS installers
+on:
+  push:
+    branches: [main]
+    paths: ['packages/**', 'scripts/**', 'package*.json', 'tsconfig.json', '.github/workflows/macos-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 100
+    env:
+      NODE_TLS_REJECT_UNAUTHORIZED: '1'
+      NODE_USE_SYSTEM_CA: '1'
+      NEOWOW_ALLOW_PAID_DISPATCH: '0'
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
+      APPLE_SIGNING_IDENTITY: '-'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.14.0'
+          cache: npm
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: .portable-runtime
+          key: macos-runtime-${{ matrix.arch }}-${{ hashFiles('scripts/runtime*-lock.json', 'scripts/prepare-macos-runtime.py') }}
+      - run: python scripts/prepare-macos-runtime.py
+      - name: Verify real media, Chinese fonts, vault and editable draft
+        run: |
+          mkdir -p release
+          STUDIO_BUNDLED_RUNTIME="$PWD/.portable-runtime" STUDIO_PLATFORM_REPORT="$PWD/release/verification-runtime-${{ matrix.arch }}.json" node --import tsx scripts/verify-platform-runtime.ts
+      - name: Build native app
+        working-directory: packages/desktop-app
+        run: ../../node_modules/.bin/tauri build --ci --config src-tauri/tauri.macos.conf.json
+      - name: Package and validate signature
+        run: python scripts/package-macos.py
+      - name: Verify packaged native startup
+        run: |
+          python scripts/prepare-ci-keychain.py
+          python scripts/verify-macos-app.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: macOS-${{ matrix.arch }}
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.txt
+            release/*.json
+          if-no-files-found: warn
+          retention-days: 14

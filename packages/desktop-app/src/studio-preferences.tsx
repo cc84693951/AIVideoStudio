@@ -1,0 +1,9 @@
+import {useSyncExternalStore} from "react";
+export type StudioMode="basic"|"director";
+export type StudioLanguage="zh"|"en";
+const key="studio-interface-preferences";
+const subscribe=(callback:()=>void)=>{addEventListener("studio:preferences",callback);addEventListener("storage",callback);return()=>{removeEventListener("studio:preferences",callback);removeEventListener("storage",callback);};};
+function value(){try{return localStorage.getItem(key)??"basic|zh";}catch{return "basic|zh";}}
+export function setStudioPreference(patch:{mode?:StudioMode;language?:StudioLanguage}){const [mode,language]=value().split("|");localStorage.setItem(key,(patch.mode??mode)+"|"+(patch.language??language));dispatchEvent(new Event("studio:preferences"));}
+export function useStudioPreferences(){const raw=useSyncExternalStore(subscribe,value),[mode,language]=raw.split("|");return {mode:mode==="director"?"director" as const:"basic" as const,language:language==="en"?"en" as const:"zh" as const,t:(zh:string,en:string)=>language==="en"?en:zh};}
+export function PreferenceControls({disabled=false}:{disabled?:boolean}){const {mode,language,t}=useStudioPreferences();return <div className="studio-preferences"><div className="studio-mode" role="group" aria-label={t("界面模式","Interface mode")}><button disabled={disabled} aria-pressed={mode==="basic"} onClick={()=>setStudioPreference({mode:"basic"})}>{t("小白模式","Basic mode")}</button><button disabled={disabled} aria-pressed={mode==="director"} onClick={()=>setStudioPreference({mode:"director"})}>{t("导演模式","Director mode")}</button></div><label className="studio-language"><span>{t("语言","Language")}</span><select disabled={disabled} aria-label="界面语言 / Interface language" value={language} onChange={event=>setStudioPreference({language:event.target.value as StudioLanguage})}><option value="zh">简体中文</option><option value="en">English</option></select></label></div>;}

@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {once} from 'node:events';
+import {execFile,execFileSync} from 'node:child_process';
+import {promisify} from 'node:util';
+import {createCanvas} from '@napi-rs/canvas';
+import {BUILTIN_AD_RECIPES,filterAdRecipes,recommendAdRecipes,validateAdRecipe,adRecipeToEditingTemplate,TimelineSpecSchema} from '@platform/contracts';
+import {createSidecarHttpServer} from '../packages/agent-interface/src/sidecar-server.js';
+import {savedTimeline} from '../packages/agent-interface/src/project-timeline.js';
+import {exportLocalVideo} from '../packages/agent-interface/src/render-local.js';
+import {applyBundledRuntime} from '../packages/agent-interface/src/bundled-runtime.js';
+const root=path.resolve('实片验收/功能对齐验收'),directory=await fs.mkdtemp(path.join(root,'ad-catalog-'));
+process.env.STUDIO_STATE_ROOT=path.join(directory,'state');process.env.STUDIO_EXPORT_ROOT=path.join(directory,'outputs');process.env.STUDIO_BUNDLED_RUNTIME=path.resolve('packages/desktop-app/src-tauri/resources/sidecar/runtime');process.env.STUDIO_FORCE_SOFTWARE_ENCODING='1';applyBundledRuntime();
+const run=(args:string[])=>execFileSync(process.env.FFMPEG_BIN!,['-v','error','-nostdin','-y',...args],{windowsHide:true,maxBuffer:16*1024*1024});
+const voice=path.join(directory,'voice.wav'),image=path.join(directory,'原图.png');run(['-f','lavfi','-i','sine=frequency=440:duration=1','-ar','48000',voice]);const canvas=createCanvas(200,200),ctx=canvas.getContext('2d');ctx.fillStyle='#1733c5';ctx.fillRect(0,0,200,200);await fs.writeFile(image,await canvas.encode('png'));
+const server=createSidecarHttpServer({neowowCliMjsPath:null,gatewayStarter:async()=>{},scriptReviewer:async snapshot=>snapshot});server.listen(0,'127.0.0.1');await once(server,'listening');const base='http://127.0.0.1:'+(server.address() as any).port;
+async function api(route:string,body?:any,method=body?'POST':'GET'){const response=await fetch(base+route,{method,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});const value=await response.json() as any;assert(response.ok,JSON.stringify(value));return value;}
+function yellow(file:string){const rgb=run(['-ss','0.2','-i',file,'-vf','crop=778:140:42:789','-frames:v','1','-f','rawvideo','-pix_fmt','rgb24','pipe:1']);let count=0;for(let i=0;i<rgb.length;i+=3)if(rgb[i]>150&&rgb[i+1]>130&&rgb[i+2]<90)count++;return count;}
+try{
+ assert.equal(BUILTIN_AD_RECIPES.length,391);assert.equal(new Set(BUILTIN_AD_RECIPES.map(recipe=>recipe.id)).size,391);assert.equal(new Set(BUILTIN_AD_RECIPES.map(recipe=>recipe.name.zh)).size,391);
+ for(const recipe of BUILTIN_AD_RECIPES)assert.deepEqual(validateAdRecipe(recipe).warnings,[]);
+ const groups=Object.fromEntries(['product_show','presenter','story','lifestyle','promo','creative'].map(group=>[group,filterAdRecipes(BUILTIN_AD_RECIPES,'',group).length]));assert(Object.values(groups).every(count=>count>0));
+ for(const [query,category] of [['无线耳机','digital'],['咖啡','food'],['香水','beauty'],['通勤箱包','fashion'],['保温杯','home']] as const){const choices=recommendAdRecipes(BUILTIN_AD_RECIPES,{productName:query,category},6);assert(choices.every(recipe=>recipe.goodFor?.includes(category)));}
+ assert.equal(filterAdRecipes(BUILTIN_AD_RECIPES,'wireless earbuds').length,11);assert.equal(filterAdRecipes(BUILTIN_AD_RECIPES,'无线耳机','story').length,3);
+ const project=await api('/api/project',{productName:'无线耳机实物'});await api('/api/project/'+project.id+'/import-script',{script:'检查商品的外观。',title:'原始商品资料'});const snapshot=(await api('/api/project/'+project.id)).snapshot;
+ snapshot.sku.officialPriceText='￥29.90';snapshot.timelineOverride=TimelineSpecSchema.parse({...snapshot.timelineOverride,aspectRatio:'1:1',fps:15,totalDurationSec:1,overlays:[],shots:[{...snapshot.timelineOverride.shots[0],startSec:0,durationSec:1,narration:'检查商品的外观。',visualAssetPath:image}]});snapshot.aspect='1:1';snapshot.stems={voiceStemPath:voice};snapshot.style={...snapshot.style,bgmMood:'none',quality:'fast'};snapshot.volume=0;await api('/api/project/'+project.id,{snapshot},'PATCH');
+ const before=JSON.stringify((await api('/api/ad-template/catalog')).templates);
+ const ui=await promisify(execFile)('python',['-X','utf8','scripts/verify-ad-catalog.py'],{windowsHide:true,encoding:'utf8',timeout:180000,env:{...process.env,PYTHONUTF8:'1',STUDIO_FIXTURE_BASE:base,STUDIO_FIXTURE_PROJECT:project.id,STUDIO_FIXTURE_DIRECTORY:directory}});process.stdout.write(ui.stdout);process.stderr.write(ui.stderr);
+ assert.equal(JSON.stringify((await api('/api/ad-template/catalog')).templates),before);const own=(await api('/api/ad-template/mine')).templates;assert.equal(own.length,1);assert.equal(own[0].source,'edit');assert(!BUILTIN_AD_RECIPES.some(recipe=>recipe.id===own[0].id));
+ const changed=(await api('/api/project/'+project.id)).snapshot,timeline=savedTimeline(changed,'commerce');assert.equal(timeline.productCard?.name,'无线耳机实物');assert.equal(timeline.productCard?.price,'￥29.90');assert.equal(timeline.quality,'fast');assert.equal(timeline.captionPreset,'clean_editorial');
+ const enabled=await exportLocalVideo({timeline,stockBgm:false}),disabled=await exportLocalVideo({timeline:{...timeline,productCard:undefined},stockBgm:false});
+ const withImage=await exportLocalVideo({timeline:{...timeline,productCard:{...timeline.productCard!,imagePath:image}},stockBgm:false});
+ const pixels={textOnly:yellow(enabled.mp4Path),disabled:yellow(disabled.mp4Path),image:yellow(withImage.mp4Path)};assert(pixels.textOnly>100&&pixels.image>100&&pixels.disabled<20,JSON.stringify(pixels));
+ const deliveryTimeline=JSON.parse(await fs.readFile(enabled.timelinePath,'utf8'));assert.equal(deliveryTimeline.productCard.name,'无线耳机实物');assert.equal(deliveryTimeline.productCard.price,'￥29.90');
+ assert(!savedTimeline({...changed,style:{...changed.style,showProductCard:false}},'commerce').productCard);
+ const exported=JSON.parse(await fs.readFile(path.join(directory,'all-recipes.json'),'utf8'));const imported=await api('/api/ad-template/mine?lane=topic',{share:JSON.stringify(exported)});assert.equal(imported.templates.length,391);assert.equal((await api('/api/ad-template/mine')).templates.length,1);
+ const bad={...exported,templates:[...exported.templates.slice(0,390),{...exported.templates[390],name:{zh:'全网最低价',en:'Invalid'}}]};const invalid=await fetch(base+'/api/ad-template/mine?lane=topic',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({share:JSON.stringify(bad)})});assert.equal(invalid.status,422);assert.equal((await api('/api/ad-template/mine?lane=topic')).templates.length,391);
+ await fs.writeFile(path.join(root,'完整配方目录推荐改配方与实片参数验收.json'),JSON.stringify({passed:true,directory,groups,count:391,pixels,enabled,disabled,withImage,checks:['391 independent original recipes with stable unique IDs, six nonempty groups and five product categories','all camera/look vocabularies validated','35 product/industry briefs paired with 11 distinct production structures plus six general recipes','contextual recommendations use supplied product/category/keywords without another model call','real UI search, group filters and pagination','actual browser full-pack download under 2MB and atomic import of all 391 records','bad last record rejects the whole pack and lane isolation remains intact','edit any builtin into a new owned recipe, preserve original and reload','edited script style, format, camera, look, captions, music, quality and product-card settings applied','English catalog names and keyword search','three actual MP4s prove enabled/disabled/text-only/image product cards through yellow price pixels','card name and price come exactly from current project fields, with no invented price'],fixtures:'independently authored clean-room catalog; real browser, local tone/PNG, FFmpeg and editable drafts; no AI or paid generation'},null,2));console.log('PASS 391 recipes, fork, full pack, recommendations and actual product-card pixels',pixels);
+}catch(error){process.stderr.write((error as any).stderr??(error as Error).stack??String(error));process.exitCode=1;}
+finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));}

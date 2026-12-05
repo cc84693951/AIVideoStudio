@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@platform/contracts": ["./packages/contracts/src/index.ts"],
+      "@platform/core-ab-matrix": ["./packages/core-ab-matrix/src/index.ts"],
+      "@platform/core-renderer": ["./packages/core-renderer/src/index.ts"],
+      "@platform/core-jianying": ["./packages/core-jianying/src/index.ts"],
+      "@platform/engine-topic": ["./packages/engine-topic/src/index.ts"],
+      "@platform/engine-commerce": ["./packages/engine-commerce/src/index.ts"],
+      "@platform/agent-interface": ["./packages/agent-interface/src/index.ts"],
+      "@platform/cloud-gateway": ["./packages/cloud-gateway/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/contracts/src/**/*.ts",
+    "packages/core-ab-matrix/src/**/*.ts",
+    "packages/core-renderer/src/**/*.ts",
+    "packages/core-jianying/src/**/*.ts",
+    "packages/engine-topic/src/**/*.ts",
+    "packages/engine-commerce/src/**/*.ts",
+    "packages/agent-interface/src/**/*.ts",
+    "packages/agent-interface/test/**/*.ts",
+    "packages/cloud-gateway/src/**/*.ts"
+  ]
+}

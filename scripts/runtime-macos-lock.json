@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "pythonVersion": "3.13.18",
+  "python": {
+    "arm64": {
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-aarch64-apple-darwin-install_only_stripped.tar.gz",
+      "sha256": "268742d897c489ab565f7d6d00079ddf27cf5960abae4901dfb9abe51a774474"
+    },
+    "x64": {
+      "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-apple-darwin-install_only_stripped.tar.gz",
+      "sha256": "da5273ffab2c8ea9dcade58c3f9fbf9df8cc43c7838b7d1e65b0a00b8c2e4e06"
+    }
+  },
+  "ffmpeg": {
+    "url": "https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz",
+    "sha256": "8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac",
+    "version": "8.1.4"
+  },
+  "font": {
+    "url": "https://raw.githubusercontent.com/googlefonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
+    "sha256": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
+  },
+  "wheels": {
+    "arm64": [
+      {
+        "name": "aiohappyeyeballs",
+        "version": "2.7.1",
+        "file": "aiohappyeyeballs-2.7.1-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/71/43/1947f06babed6b3f1d7f38b0c767f52df66bfb2bc10b468c4a7de9eceff2/aiohappyeyeballs-2.7.1-py3-none-any.whl",
+        "sha256": "9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472"
+      },
+      {
+        "name": "aiohttp",
+        "version": "3.14.5",
+        "file": "aiohttp-3.14.5-cp313-cp313-macosx_11_0_arm64.whl",
+        "url": "https://files.pythonhosted.org/packages/15/e5/b57e58695a757fd4c02497c033fced96a69c631b13866c43d336530c9670/aiohttp-3.14.5-cp313-cp313-macosx_11_0_arm64.whl",
+        "sha256": "e1cc2bfaee8c214f06080a7c7d5772419b8a1108e8e5349236189811823fb02a"
+      },
+      {
+        "name": "aiosignal",
+        "version": "1.4.0",
+        "file": "aiosignal-1.4.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/fb/76/641ae371508676492379f16e2fa48f4e2c11741bd63c48be4b12a6b09cba/aiosignal-1.4.0-py3-none-any.whl",
+        "sha256": "053243f8b92b990551949e63930a839ff0cf0b0ebbe0597b0f3fb19e1a0fe82e"
+      },
+      {
+        "name": "attrs",
+        "version": "26.1.0",
+        "file": "attrs-26.1.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl",
+        "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+      },
+      {
+        "name": "certifi",
+        "version": "2026.11.20",
+        "file": "certifi-2026.11.20-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+        "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+      },
+      {
+        "name": "edge-tts",
+        "version": "7.4.2",
+        "file": "edge_tts-7.4.2-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/99/9c/bb606289e957c132413eaa14e4b35f8a1525c57b9a690abe6c4d871c09c7/edge_tts-7.4.2-py3-none-any.whl",
+        "sha256": "af0a696013273e8637d44fa3fc7b261d6a3f00f1a28de6994e053a34037b2953"
+      },
+      {
+        "name": "frozenlist",
+        "version": "1.8.0",
+        "file": "frozenlist-1.8.0-cp313-cp313-macosx_11_0_arm64.whl",
+        "url": "https://files.pythonhosted.org/packages/0c/ab/6e5080ee374f875296c4243c381bbdef97a9ac39c6e3ce1d5f7d42cb78d6/frozenlist-1.8.0-cp313-cp313-macosx_11_0_arm64.whl",
+        "sha256": "f21f00a91358803399890ab167098c131ec2ddd5f8f5fd5fe9c9f2c6fcd91e40"
+      },
+      {
+        "name": "idna",
+        "version": "3.21",
+        "file": "idna-3.21-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/1a/b2/3b613e8a32f9de30d202ae40031f4946248eb716797a3ecb4fc9d9610ef5/idna-3.21-py3-none-any.whl",
+        "sha256": "387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7"
+      },
+      {
+        "name": "multidict",
+        "version": "7.2.1",
+        "file": "multidict-7.2.1-cp313-cp313-macosx_11_0_arm64.whl",
+        "url": "https://files.pythonhosted.org/packages/06/18/29874e132d78ce182305e818a1553c4ddae238471ba55903a1ea38b5c4ee/multidict-7.2.1-cp313-cp313-macosx_11_0_arm64.whl",
+        "sha256": "4bebc9587cc29359e3b045518a7a09264fa882a7d165b0d143fdac8eeb7ea948"
+      },
+      {
+        "name": "numpy",
+        "version": "2.5.5",
+        "file": "numpy-2.5.5-cp313-cp313-macosx_11_0_arm64.whl",
+        "url": "https://files.pythonhosted.org/packages/d4/9a/01a332ebb0899ddb14d782f86ed66d080463e5387a8778029462d1902019/numpy-2.5.5-cp313-cp313-macosx_11_0_arm64.whl",
+        "sha256": "7e71ac4284c700afa654e2d15b1b174166710dca932f24045e5dc92001b5bda0"
+      },
+      {
+        "name": "propcache",
+        "version": "0.5.4",
+        "file": "propcache-0.5.4-cp313-cp313-macosx_11_0_arm64.whl",
+        "url": "https://files.pythonhosted.org/packages/25/7d/c1ab1ef09e9d4d835be5d58c0a32a1e1de8397abaa4e502a9d4141328cad/propcache-0.5.4-cp313-cp313-macosx_11_0_arm64.whl",
+        "sha256": "44149f46500a0a41b95b4d99c2e586a77319539730607b9892974a092788b111"
+      },
+      {
+        "name": "sherpa_onnx",
+        "version": "2.0.3",
+        "file": "sherpa_onnx-2.0.3-cp313-cp313-macosx_11_0_arm64.whl",
+        "url": "https://files.pythonhosted.org/packages/13/3d/55d347a5c03d011a0da27abdc7387eee1863e8125a3531b8d453683685fd/sherpa_onnx-2.0.3-cp313-cp313-macosx_11_0_arm64.whl",
+        "sha256": "5d8794b2ce86b5bc76f7e8a09ed13c174be5241b5f0428de76843c2739799b40"
+      },
+      {
+        "name": "sherpa-onnx-core",
+        "version": "2.0.3",
+        "file": "sherpa_onnx_core-2.0.3-py3-none-macosx_11_0_arm64.whl",
+        "url": "https://files.pythonhosted.org/packages/f1/36/0c887684a033f6de0a5e3c0e7a244330fd1fb1a89a9917da70aff4ff6e59/sherpa_onnx_core-2.0.3-py3-none-macosx_11_0_arm64.whl",
+        "sha256": "ca19ab0ae8c78b9a0a987ebd1aa69b73e3b7490733646e831db46260dab85316"
+      },
+      {
+        "name": "tabulate",
+        "version": "0.10.0",
+        "file": "tabulate-0.10.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/99/55/db07de81b5c630da5cbf5c7df646580ca26dfaefa593667fc6f2fe016d2e/tabulate-0.10.0-py3-none-any.whl",
+        "sha256": "f0b0622e567335c8fabaaa659f1b33bcb6ddfe2e496071b743aa113f8774f2d3"
+      },
+      {
+        "name": "typing_extensions",
+        "version": "4.16.0",
+        "file": "typing_extensions-4.16.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+        "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+      },
+      {
+        "name": "yarl",
+        "version": "1.25.1",
+        "file": "yarl-1.25.1-cp313-cp313-macosx_11_0_arm64.whl",
+        "url": "https://files.pythonhosted.org/packages/a8/aa/50acc5c3e5da04172ae3c281c75405af4d2ca911e16120ab0563f4dffb66/yarl-1.25.1-cp313-cp313-macosx_11_0_arm64.whl",
+        "sha256": "0f12afda4eea8c8994a76d4df1875c765194f5fbe8a9d197929ea303caee29ec"
+      },
+      {
+        "name": "yt-dlp",
+        "version": "2026.11.23",
+        "file": "yt_dlp-2026.11.23-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/30/1e/f4bf64ca733135e609696c6df77a6c22c6d4909b6e293e4563ae51ea335c/yt_dlp-2026.11.23-py3-none-any.whl",
+        "sha256": "e9188e0c559905f7ee05acc1ba0b6fb3f310e7565bf6dea5f62b5300e0775e35"
+      }
+    ],
+    "x64": [
+      {
+        "name": "aiohappyeyeballs",
+        "version": "2.7.1",
+        "file": "aiohappyeyeballs-2.7.1-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/71/43/1947f06babed6b3f1d7f38b0c767f52df66bfb2bc10b468c4a7de9eceff2/aiohappyeyeballs-2.7.1-py3-none-any.whl",
+        "sha256": "9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472"
+      },
+      {
+        "name": "aiohttp",
+        "version": "3.14.5",
+        "file": "aiohttp-3.14.5-cp313-cp313-macosx_10_13_x86_64.whl",
+        "url": "https://files.pythonhosted.org/packages/33/17/4a63738052d20567d55529d6daa1b9480d906fd52930fbcf6d3fbed618f0/aiohttp-3.14.5-cp313-cp313-macosx_10_13_x86_64.whl",
+        "sha256": "dab9ac5a67c8d1f070c00fa8fccb7cbd1b8dcc1a8d6b42f37540df9b3d4cc603"
+      },
+      {
+        "name": "aiosignal",
+        "version": "1.4.0",
+        "file": "aiosignal-1.4.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/fb/76/641ae371508676492379f16e2fa48f4e2c11741bd63c48be4b12a6b09cba/aiosignal-1.4.0-py3-none-any.whl",
+        "sha256": "053243f8b92b990551949e63930a839ff0cf0b0ebbe0597b0f3fb19e1a0fe82e"
+      },
+      {
+        "name": "attrs",
+        "version": "26.1.0",
+        "file": "attrs-26.1.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl",
+        "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+      },
+      {
+        "name": "certifi",
+        "version": "2026.11.20",
+        "file": "certifi-2026.11.20-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+        "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+      },
+      {
+        "name": "edge-tts",
+        "version": "7.4.2",
+        "file": "edge_tts-7.4.2-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/99/9c/bb606289e957c132413eaa14e4b35f8a1525c57b9a690abe6c4d871c09c7/edge_tts-7.4.2-py3-none-any.whl",
+        "sha256": "af0a696013273e8637d44fa3fc7b261d6a3f00f1a28de6994e053a34037b2953"
+      },
+      {
+        "name": "frozenlist",
+        "version": "1.8.0",
+        "file": "frozenlist-1.8.0-cp313-cp313-macosx_10_13_x86_64.whl",
+        "url": "https://files.pythonhosted.org/packages/30/ba/b0b3de23f40bc55a7057bd38434e25c34fa48e17f20ee273bbde5e0650f3/frozenlist-1.8.0-cp313-cp313-macosx_10_13_x86_64.whl",
+        "sha256": "96153e77a591c8adc2ee805756c61f59fef4cf4073a9275ee86fe8cba41241f7"
+      },
+      {
+        "name": "idna",
+        "version": "3.21",
+        "file": "idna-3.21-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/1a/b2/3b613e8a32f9de30d202ae40031f4946248eb716797a3ecb4fc9d9610ef5/idna-3.21-py3-none-any.whl",
+        "sha256": "387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7"
+      },
+      {
+        "name": "multidict",
+        "version": "7.2.1",
+        "file": "multidict-7.2.1-cp313-cp313-macosx_10_13_x86_64.whl",
+        "url": "https://files.pythonhosted.org/packages/91/5f/7912bfb95ab00ed6bd588884ca44adf29f7f56de871247a535135af5a2b4/multidict-7.2.1-cp313-cp313-macosx_10_13_x86_64.whl",
+        "sha256": "714fe5f3eabd153b1b6911d0b5d31cfc2b808ae6b9e59a32fab17a4e6cdad5a6"
+      },
+      {
+        "name": "numpy",
+        "version": "2.5.5",
+        "file": "numpy-2.5.5-cp313-cp313-macosx_10_13_x86_64.whl",
+        "url": "https://files.pythonhosted.org/packages/0f/fa/4ae71d860267f2f9eaf7640516f693acf61c9575d48157cdea459c0215aa/numpy-2.5.5-cp313-cp313-macosx_10_13_x86_64.whl",
+        "sha256": "228e3d90e967495d61ddc79dd64e95267aae3bcf1b1c516a6186429106a0b444"
+      },
+      {
+        "name": "propcache",
+        "version": "0.5.4",
+        "file": "propcache-0.5.4-cp313-cp313-macosx_10_13_x86_64.whl",
+        "url": "https://files.pythonhosted.org/packages/8f/61/5f9c29c3aa67c30238c4eadf95149b1d983a48f69b86b0cff927a7d6df13/propcache-0.5.4-cp313-cp313-macosx_10_13_x86_64.whl",
+        "sha256": "e1d52a05dc417279f7e5c7618c5dfbbc29923aaf9bc0a5c1802ddcebf54c61a0"
+      },
+      {
+        "name": "sherpa_onnx",
+        "version": "2.0.3",
+        "file": "sherpa_onnx-2.0.3-cp313-cp313-macosx_10_15_x86_64.whl",
+        "url": "https://files.pythonhosted.org/packages/d2/1f/62e6698e0537dec7d6e8c013fa7a964580b62a92250ed8ecd33754642289/sherpa_onnx-2.0.3-cp313-cp313-macosx_10_15_x86_64.whl",
+        "sha256": "08d75133ba566ced86f666a6897ddcd0fc0d3dec306af03002637ae6a6a07499"
+      },
+      {
+        "name": "sherpa-onnx-core",
+        "version": "2.0.3",
+        "file": "sherpa_onnx_core-2.0.3-py3-none-macosx_10_15_x86_64.whl",
+        "url": "https://files.pythonhosted.org/packages/ac/41/adb2da4fc7c89da4e6dd93a6538a3612aa169af27972db0870e711e68e42/sherpa_onnx_core-2.0.3-py3-none-macosx_10_15_x86_64.whl",
+        "sha256": "6a86b5dc271aca8aa69e8311cb6f1c0726cb6c0f94f1547b14e3eb9f9375c9fb"
+      },
+      {
+        "name": "tabulate",
+        "version": "0.10.0",
+        "file": "tabulate-0.10.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/99/55/db07de81b5c630da5cbf5c7df646580ca26dfaefa593667fc6f2fe016d2e/tabulate-0.10.0-py3-none-any.whl",
+        "sha256": "f0b0622e567335c8fabaaa659f1b33bcb6ddfe2e496071b743aa113f8774f2d3"
+      },
+      {
+        "name": "typing_extensions",
+        "version": "4.16.0",
+        "file": "typing_extensions-4.16.0-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+        "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+      },
+      {
+        "name": "yarl",
+        "version": "1.25.1",
+        "file": "yarl-1.25.1-cp313-cp313-macosx_10_13_x86_64.whl",
+        "url": "https://files.pythonhosted.org/packages/17/e1/f1bc3390fdca352826676b531d0712736f156919090206700421d46b2c37/yarl-1.25.1-cp313-cp313-macosx_10_13_x86_64.whl",
+        "sha256": "10b2fd95332f0d716d5eee3c9fb2ce8eada19082de7fee83d32e37992fd75c26"
+      },
+      {
+        "name": "yt-dlp",
+        "version": "2026.11.23",
+        "file": "yt_dlp-2026.11.23-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/30/1e/f4bf64ca733135e609696c6df77a6c22c6d4909b6e293e4563ae51ea335c/yt_dlp-2026.11.23-py3-none-any.whl",
+        "sha256": "e9188e0c559905f7ee05acc1ba0b6fb3f310e7565bf6dea5f62b5300e0775e35"
+      }
+    ]
+  }
+}

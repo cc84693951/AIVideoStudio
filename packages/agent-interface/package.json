@@ -1,0 +1,19 @@
+{
+  "name": "@platform/agent-interface",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "bin": {
+    "studio-cli": "./dist/cli.js"
+  },
+  "dependencies": {
+    "@platform/contracts": "*",
+    "@platform/core-ab-matrix": "*",
+    "@platform/core-jianying": "*",
+    "@platform/core-renderer": "*",
+    "@platform/engine-commerce": "*",
+    "@platform/engine-topic": "*"
+  }
+}

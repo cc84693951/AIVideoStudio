@@ -1,0 +1,109 @@
+"""Build an LGPL media runtime and portable Python for the current macOS architecture."""
+from pathlib import Path
+from datetime import datetime, timezone
+import hashlib,json,os,platform,shutil,ssl,subprocess,sys,tarfile,urllib.request
+
+project=Path(__file__).resolve().parent.parent
+root=project/'.portable-runtime'
+lock=json.loads((project/'scripts/runtime-macos-lock.json').read_text())
+shared=json.loads((project/'scripts/runtime-lock.json').read_text())
+arch={'arm64':'arm64','x86_64':'x64'}.get(platform.machine())
+if sys.platform!='darwin' or not arch:raise RuntimeError('Run on a native arm64 or x86_64 Mac')
+root.mkdir(exist_ok=True)
+cache=root/'downloads';cache.mkdir(exist_ok=True)
+def digest(file):
+ h=hashlib.sha256()
+ with file.open('rb') as stream:
+  for block in iter(lambda:stream.read(4*1024*1024),b''):h.update(block)
+ return h.hexdigest()
+def fetch(item,name):
+ file=cache/name
+ if file.is_file() and digest(file)==item['sha256']:return file
+ temporary=file.with_suffix('.part')
+ with urllib.request.urlopen(urllib.request.Request(item['url'],headers={'User-Agent':'AIVideoStudio-runtime'}),context=ssl.create_default_context(),timeout=60) as source,temporary.open('wb') as target:shutil.copyfileobj(source,target,1024*1024)
+ if digest(temporary)!=item['sha256']:raise RuntimeError('SHA256 mismatch: '+name)
+ temporary.replace(file);return file
+def run(*args,**kwargs):return subprocess.run([str(a) for a in args],check=True,**kwargs)
+def extract(file,destination):
+ with tarfile.open(file) as archive:archive.extractall(destination,filter='data')
+python_archive=fetch(lock['python'][arch],'python-'+arch+'.tar.gz')
+if not (root/'python/bin/python3').is_file():extract(python_archive,root)
+python=root/'python/bin/python3'
+wheels=root/'wheels';wheels.mkdir(exist_ok=True)
+for item in lock['wheels'][arch]:shutil.copy2(fetch(item,item['file']),wheels/item['file'])
+requirements=root/'requirements.txt'
+requirements.write_text('\n'.join(i['name']+'=='+i['version']+' --hash=sha256:'+i['sha256'] for i in lock['wheels'][arch])+'\n')
+run(python,'-m','pip','install','--no-index','--find-links',wheels,'--require-hashes','--no-compile','-r',requirements)
+run(python,'-I','-c','import edge_tts,sherpa_onnx,numpy,yt_dlp;print("Portable macOS Python ready")')
+
+# Homebrew supplies only dynamically linked LGPL/permissive libraries. No GPL codecs.
+formulae=['openh264','libass','freetype','fontconfig','harfbuzz','fribidi','lame','opus','webp','pkgconf']
+run('brew','install',*formulae)
+prefix=subprocess.check_output(['brew','--prefix'],text=True).strip()
+ffmpeg=root/'ffmpeg';source=root/'build'/'ffmpeg-8.1.4'
+if not (ffmpeg/'bin/ffmpeg').is_file():
+ source.parent.mkdir(exist_ok=True)
+ extract(fetch(lock['ffmpeg'],'ffmpeg-8.1.4.tar.xz'),source.parent)
+ environment={**os.environ,'PKG_CONFIG_PATH':prefix+'/lib/pkgconfig:'+prefix+'/share/pkgconfig','MACOSX_DEPLOYMENT_TARGET':'15.0'}
+ run(source/'configure','--prefix='+str(ffmpeg),'--disable-gpl','--disable-nonfree','--enable-shared','--disable-static','--disable-debug','--disable-doc','--enable-libopenh264','--enable-libass','--enable-libfreetype','--enable-libfontconfig','--enable-libharfbuzz','--enable-libmp3lame','--enable-libopus','--enable-libwebp','--enable-videotoolbox','--enable-audiotoolbox','--enable-rpath','--extra-cflags=-I'+prefix+'/include','--extra-ldflags=-L'+prefix+'/lib',cwd=source,env=environment)
+ run('make','-j',str(os.cpu_count() or 2),cwd=source,env=environment)
+ run('make','install',cwd=source,env=environment)
+
+# Flatten every non-system dependency into lib/, then replace absolute Homebrew paths.
+library=ffmpeg/'lib';library.mkdir(exist_ok=True)
+queue=list((ffmpeg/'bin').glob('*'))+list(library.glob('*.dylib'));seen=set();used_formulae=set(formulae)
+while queue:
+ file=queue.pop()
+ if file in seen or not file.is_file():continue
+ seen.add(file)
+ if 'Mach-O' not in subprocess.check_output(['file','-b',str(file)],text=True):continue
+ for line in subprocess.check_output(['otool','-L',str(file)],text=True).splitlines()[1:]:
+  dependency=line.strip().split(' (',1)[0]
+  if dependency.startswith(('/usr/lib/','/System/Library/','@')):continue
+  original=Path(dependency)
+  if not original.is_file():raise RuntimeError('Unresolved dylib: '+dependency)
+  resolved=original.resolve().parts
+  if 'Cellar' in resolved:used_formulae.add(resolved[resolved.index('Cellar')+1])
+  copied=library/original.name
+  if copied!=file and not copied.exists():shutil.copy2(original,copied);queue.append(copied)
+  relative='@executable_path/../lib/'+original.name if file.parent==ffmpeg/'bin' else '@loader_path/'+original.name
+  run('install_name_tool','-change',dependency,relative,file)
+ lines=subprocess.check_output(['otool','-l',str(file)],text=True).splitlines()
+ for index,line in enumerate(lines):
+  if line.strip()=='cmd LC_RPATH':
+   rpath=lines[index+2].strip().split(' (offset ',1)[0].removeprefix('path ')
+   if rpath.startswith(('/',str(root))):run('install_name_tool','-rpath',rpath,'@executable_path/../lib' if file.parent==ffmpeg/'bin' else '@loader_path',file)
+ if file.suffix=='.dylib':run('install_name_tool','-id','@rpath/'+file.name,file)
+
+notices=ffmpeg/'licenses';notices.mkdir(exist_ok=True)
+for filename in ['COPYING.LGPLv2.1','COPYING.LGPLv3','LICENSE.md']:
+ if (source/filename).exists():shutil.copy2(source/filename,notices/filename)
+inventory=json.loads(subprocess.check_output(['brew','info','--json=v2','--installed'],text=True))
+inventory['formulae']=[f for f in inventory['formulae'] if f['name'] in used_formulae]
+(notices/'homebrew-source-inventory.json').write_text(json.dumps(inventory,indent=2)+'\n')
+for formula in inventory['formulae']:
+ name=formula['name'];cellar=Path(subprocess.check_output(['brew','--cellar',name],text=True).strip())
+ for file in cellar.rglob('*'):
+  if file.is_file() and file.name.upper().startswith(('LICENSE','COPYING','COPYRIGHT')):
+   destination=notices/name/file.relative_to(cellar);destination.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(file,destination)
+(notices/'BUILD-SOURCES.json').write_text(json.dumps({'ffmpeg':lock['ffmpeg'],'configure':subprocess.check_output([str(ffmpeg/'bin/ffmpeg'),'-buildconf'],stderr=subprocess.STDOUT,text=True),'sourceBuild':'scripts/prepare-macos-runtime.py','dynamicLibrariesReplaceable':True},indent=2)+'\n')
+for file in seen:
+ if file.is_file():run('codesign','--force','--sign','-',file)
+
+model=root/'asr';model.mkdir(exist_ok=True)
+for item in shared['model']['files']:
+ record={**item,'url':'https://huggingface.co/'+shared['model']['repo']+'/resolve/main/'+item['name']}
+ shutil.copy2(fetch(record,item['name']),model/item['name'])
+with urllib.request.urlopen(shared['model']['licenseApi']) as response:
+ import base64
+ license_text=base64.b64decode(json.load(response)['content']).decode()
+(model/'LICENSE.txt').write_text(license_text)
+fonts=root/'fonts';fonts.mkdir(exist_ok=True)
+shutil.copy2(fetch(lock['font'],'NotoSansCJKsc-Regular.otf'),fonts/'NotoSansCJKsc-Regular.otf')
+with urllib.request.urlopen('https://raw.githubusercontent.com/googlefonts/noto-cjk/main/Sans/LICENSE') as response:(fonts/'LICENSE.txt').write_bytes(response.read())
+manifest={'version':1,'platform':'darwin-'+arch,'preparedAt':datetime.now(timezone.utc).isoformat(),'components':{'python':lock['python'][arch],'ffmpeg':lock['ffmpeg'],'asr':shared['model'],'font':lock['font']},'pythonPackages':lock['wheels'][arch],'files':[]}
+for directory in ['ffmpeg','python','asr','fonts']:
+ for file in sorted((root/directory).rglob('*')):
+  if file.is_file() and '__pycache__' not in file.parts and file.suffix!='.pyc':manifest['files'].append({'path':file.relative_to(root).as_posix(),'size':file.stat().st_size,'sha256':digest(file)})
+(root/'runtime-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+print(json.dumps({'prepared':True,'platform':manifest['platform'],'files':len(manifest['files'])}))

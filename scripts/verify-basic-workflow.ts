@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
+import {once} from "node:events";
+import {execFile,execFileSync} from "node:child_process";
+import {promisify} from "node:util";
+import {createSidecarHttpServer} from "../packages/agent-interface/src/sidecar-server.js";
+const root=path.resolve("实片验收/功能对齐验收"),directory=await fs.mkdtemp(path.join(root,"basic-workflow-"));process.env.STUDIO_STATE_ROOT=path.join(directory,"state");process.env.STUDIO_EXPORT_ROOT=path.join(directory,"outputs");
+const voice=path.join(directory,"voice.wav");execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","sine=frequency=440:duration=1.6","-ar","48000","-ac","2",voice],{windowsHide:true});
+process.env.STUDIO_LLM_BASE_URL="http://127.0.0.1:1/v1";
+const server=createSidecarHttpServer({mediaPollIntervalMs:0});server.listen(0,"127.0.0.1");await once(server,"listening");const base="http://127.0.0.1:"+(server.address() as any).port;
+async function req(route:string,body?:any,method=body?"POST":"GET"){const response=await fetch(base+route,{method,headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});const result=await response.json() as any;assert(response.ok,JSON.stringify(result));return result;}
+try{
+ const project=await req("/api/examples/camera-detail/create",{}),snapshot=project.snapshot;snapshot.timelineOverride.shots=snapshot.timelineOverride.shots.slice(0,1);snapshot.timelineOverride.shots[0].durationSec=1.6;snapshot.timelineOverride.shots[0].narration="看清商品。";snapshot.timelineOverride.totalDurationSec=1.6;snapshot.timelineOverride.overlays=[];snapshot.stems.voiceStemPath=voice;await req("/api/project/"+project.id,{snapshot},"PATCH");
+ const ui=await promisify(execFile)("python",["scripts/verify-basic-workflow-ui.py"],{windowsHide:true,timeout:240000,encoding:"utf8",env:{...process.env,PYTHONUTF8:"1",STUDIO_FIXTURE_BASE:base,STUDIO_FIXTURE_PROJECT:project.id}});process.stdout.write(ui.stdout);process.stderr.write(ui.stderr);
+ const records=await req("/api/project/"+project.id+"/compositions");assert.equal(records.length,1);assert.equal(records[0].status,"done");const metadata=JSON.parse(execFileSync("ffprobe",["-v","error","-show_format","-show_streams","-of","json",records[0].filePath],{encoding:"utf8",windowsHide:true}));assert(metadata.streams.some((item:any)=>item.codec_type==="audio"));assert((await fs.stat(records[0].zipArchivePath)).size>1000);assert((await fetch(base+"/api/output/"+encodeURIComponent(records[0].zipArchivePath))).ok);
+ await fs.writeFile(path.join(root,"基础模式实际制作与切换验收.json"),JSON.stringify({passed:true,directory,projectId:project.id,file:records[0].filePath,duration:metadata.format.duration,checks:["default basic script route uses same project and per-shot edits","save and reload preserves edited narration","basic/director switch preserves unsaved edits without generating","English/Chinese controls and preference persistence","actual PNG upload per shot and saved assignment","free stock option can be disabled for owned assets","single durable compose despite repeated click","real FFmpeg MP4 and Jianying ZIP with supplied WAV test fixture","render continues through page reload and completed MP4 plays","subtitle and draft download routes available","AI button opens estimate-driven existing generation tools without dispatch"]},null,2));console.log("PASS basic workflow edits, preference switching, upload, actual async video/draft and reload");
+}catch(error){process.stderr.write((error as any).stderr??(error as Error).stack??String(error));process.exitCode=1;}finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));}

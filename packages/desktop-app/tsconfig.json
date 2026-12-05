@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "baseUrl": ".",
+    "paths": {
+      "@platform/contracts": ["../contracts/src/index.ts"],
+      "@platform/core-ab-matrix": ["../core-ab-matrix/src/index.ts"],
+      "@platform/core-renderer/motion": ["../core-renderer/src/motion-math.ts"],
+      "@platform/core-renderer": ["../core-renderer/src/index.ts"],
+      "@platform/engine-commerce": ["../engine-commerce/src/index.ts"],
+      "@platform/engine-topic": ["../engine-topic/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

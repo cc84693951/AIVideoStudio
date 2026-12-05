@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
+import {execFileSync} from "node:child_process";
+import {createNativeFeel} from "../packages/agent-interface/src/native-feel.js";
+import {qualityCheck} from "../packages/agent-interface/src/quality-check.js";
+import {registerStudioOutput} from "../packages/agent-interface/src/output-registry.js";
+const root=path.resolve("实片验收/功能对齐验收"),directory=await fs.mkdtemp(path.join(root,"finishing-"));
+const black=path.join(directory,"black-silent.mp4");
+execFileSync("ffmpeg",["-v","error","-nostdin","-f","lavfi","-i","color=black:s=320x240:r=30","-f","lavfi","-i","anullsrc=r=48000:cl=stereo","-t","2","-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac",black],{windowsHide:true});registerStudioOutput(black);
+const bad=await qualityCheck({source:black});assert(!bad.passed);assert(bad.blackSegments.length);assert(bad.silences.length);assert(bad.warnings.some(w=>w.includes("黑屏")));assert(bad.warnings.some(w=>w.includes("静音")));
+const production=JSON.parse(await fs.readFile(path.join(root,"生产工具验收.json"),"utf8"));const source=production.carousel;registerStudioOutput(source);
+const first=await createNativeFeel({source,seed:42,halation:true});
+const same=await createNativeFeel({source,seed:42,halation:true});
+const changed=await createNativeFeel({source,seed:43,halation:true,phoneCompress:true});
+const frame=(file:string)=>execFileSync("ffmpeg",["-v","error","-nostdin","-i",file,"-frames:v","1","-f","md5","-"],{encoding:"utf8",windowsHide:true}).trim();
+assert.equal(frame(first.file),frame(same.file),"Same seed and options must be repeatable");assert.notEqual(frame(first.file),frame(changed.file));
+const audio=(file:string)=>execFileSync("ffmpeg",["-v","error","-nostdin","-i",file,"-map","0:a:0","-c:a","copy","-f","md5","-"],{encoding:"utf8",windowsHide:true}).trim();
+assert.equal(audio(source),audio(first.file),"Default finishing preserves the original audio bitstream");
+await fs.writeFile(path.join(directory,"report.json"),JSON.stringify({passed:true,blackScreenAndSilence:bad,first,same,changed,audioPreserved:true},null,2));console.log("PASS real black/silence detection, seeded finishing and original audio preservation",directory);
+

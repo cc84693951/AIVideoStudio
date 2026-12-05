@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AIVideoStudio",
+  "version": "0.3.0",
+  "identifier": "com.studioplatform.videostudio",
+  "build": {
+    "beforeDevCommand": "npm --prefix ../.. run dev:web",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm --prefix ../.. run build:desktop:assets",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "AI 视频造物台 · 双引擎专业版",
+        "width": 1440,
+        "height": 900,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "resources": { "resources/sidecar/": "sidecar/" },
+    "icon": ["icons/icon.ico"]
+  }
+}

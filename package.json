@@ -1,0 +1,52 @@
+{
+  "name": "ai-video-studio-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Clean-Room Commercial AI Video Production Platform (Tauri v2 Desktop + Node Sidecar + Cloud Billing Gateway, exFAT-safe symlink-free layout)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "guard:isolation": "node scripts/verify-architecture.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/desktop-app/tsconfig.json",
+    "test": "node scripts/verify-architecture.mjs && node --import tsx --test packages/agent-interface/test/platform.test.ts",
+    "verify:upstreams": "node --import tsx scripts/verify-live-upstreams.ts",
+    "build:web": "vite build --config packages/desktop-app/vite.config.ts",
+    "dev:web": "vite --config packages/desktop-app/vite.config.ts",
+    "dev:gateway": "node --import tsx packages/cloud-gateway/src/server.ts",
+    "dev:sidecar": "node --import tsx packages/agent-interface/src/sidecar-server.ts",
+    "cli": "node --import tsx packages/agent-interface/src/cli.ts",
+    "mcp": "node --import tsx packages/agent-interface/src/mcp-server.ts",
+    "build:desktop:assets": "npm run build:web && node scripts/prepare-sidecar.mjs",
+    "prepare:runtime": "python scripts/prepare-portable-runtime.py --download",
+    "render:element": "node --import tsx scripts/render-element.ts"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "@napi-rs/keyring": "2.1.2",
+    "@tauri-apps/api": "^2.2.0",
+    "@xmldom/xmldom": "0.9.12",
+    "busboy": "^1.6.0",
+    "capcut-cli": "^0.38.0",
+    "drizzle-orm": "^0.40.0",
+    "fastify": "^5.2.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/busboy": "^1.5.4",
+    "@types/node": "^22.10.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tsx": "^4.19.2",
+    "typescript": "^5.8.2",
+    "vite": "^6.1.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
