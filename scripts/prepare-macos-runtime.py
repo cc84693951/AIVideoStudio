@@ -101,6 +101,7 @@ with urllib.request.urlopen(shared['model']['licenseApi']) as response:
  license_text=base64.b64decode(json.load(response)['content']).decode()
 (model/'LICENSE.txt').write_text(license_text)
 fonts=root/'fonts';fonts.mkdir(exist_ok=True)
+shutil.copy2(project/'scripts/macos-fonts.conf',fonts/'fonts.conf')
 shutil.copy2(fetch(lock['font'],'NotoSansCJKsc-Regular.otf'),fonts/'NotoSansCJKsc-Regular.otf')
 with urllib.request.urlopen('https://raw.githubusercontent.com/googlefonts/noto-cjk/main/Sans/LICENSE') as response:(fonts/'LICENSE.txt').write_bytes(response.read())
 manifest={'version':1,'platform':'darwin-'+arch,'preparedAt':datetime.now(timezone.utc).isoformat(),'components':{'python':lock['python'][arch],'ffmpeg':lock['ffmpeg'],'asr':shared['model'],'font':lock['font']},'pythonPackages':lock['wheels'][arch],'files':[]}

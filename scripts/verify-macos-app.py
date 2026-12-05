@@ -64,7 +64,8 @@ try:
    except ProcessLookupError:break
    time.sleep(.1)
   else:raise RuntimeError('Owned FFmpeg survived native exit')
- result.update(cleanup=True,passed=True)
+ subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
+ result.update(cleanup=True,bundleSignaturePreservedAfterRun=True,passed=True)
 finally:
  if process.poll() is None:process.terminate();process.wait(timeout=15)
  log.close()
