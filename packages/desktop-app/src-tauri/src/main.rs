@@ -101,9 +101,17 @@ struct RuntimeContext {
 /// Native Rust hardware fingerprint (compiled into native machine code for commercial anti-tamper)
 #[tauri::command]
 fn get_runtime_context(endpoints:tauri::State<'_,RuntimeEndpoints>) -> RuntimeContext {
-    let host = std::env::var("COMPUTERNAME")
+    let mut host = std::env::var("COMPUTERNAME")
         .or_else(|_| std::env::var("HOSTNAME"))
         .unwrap_or_else(|_| "unknown-host".to_string());
+    #[cfg(target_os="macos")]
+    if let Ok(output)=Command::new("/usr/sbin/ioreg").args(["-rd1","-c","IOPlatformExpertDevice"]).output(){
+        if output.status.success(){
+            if let Some(uuid)=String::from_utf8_lossy(&output.stdout).lines().find(|line|line.contains("\"IOPlatformUUID\"")).and_then(|line|line.split('"').nth(3)){
+                if uuid.len()>=16{host=uuid.to_string();}
+            }
+        }
+    }
     let arch = std::env::consts::ARCH;
     let os = std::env::consts::OS;
 
