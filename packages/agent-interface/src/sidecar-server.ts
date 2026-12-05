@@ -57,6 +57,8 @@ import { exportLocalVideo } from "./render-local.js";
 export function createSidecarHttpServer(options:{storyboardIntervalMs?:number;scheduleGenerate?:ConstructorParameters<typeof ScheduleRunner>[2];scriptReviewer?:ConstructorParameters<typeof ScheduleRunner>[3];shotBatchIntervalMs?:number;trendsTransport?:ConstructorParameters<typeof TrendsService>[0];mediaPollIntervalMs?:number;mediaExecutor?:ConstructorParameters<typeof ProjectMediaService>[1];neowowTransport?:ConstructorParameters<typeof NeowowCompatibility>[0];neowowCatalog?:ConstructorParameters<typeof NeowowCompatibility>[2];gatewayStarter?:()=>Promise<void|(()=>Promise<void>)>}={}) {
   const runtimeSettings=new RuntimeSettingsStore();
   const localCapability=process.env.STUDIO_LOCAL_AUTH_CAPABILITY??"";
+  const ciWebviewProbe=process.platform==='darwin'&&process.env.GITHUB_ACTIONS==='true'&&process.env.STUDIO_CI_WEBVIEW_PROBE==='1';
+  let ciWebviewReady=false;
   let batch: BatchRenderer | undefined;
   const scheduler = new ScheduleRunner((input) =>
     (batch ??= new BatchRenderer()).add(input),undefined,options.scheduleGenerate,options.scriptReviewer,{list:id=>(batch??=new BatchRenderer()).list().filter(task=>task.batchId===id),retry:id=>(batch??=new BatchRenderer()).update({id,action:"retry"})},
@@ -120,6 +122,7 @@ export function createSidecarHttpServer(options:{storyboardIntervalMs?:number;sc
     }
 
     const requestPath=new URL(req.url??"/","http://127.0.0.1").pathname;
+    if(ciWebviewProbe&&origin==='tauri://localhost'&&requestPath==='/v1/setup/status'&&req.method==='GET')res.once('finish',()=>{if(res.statusCode===200)ciWebviewReady=true;});
     const needsCapability=(Boolean(localCapability)&&(!["GET","HEAD"].includes(req.method??"")||requestPath==="/v1/auth/session"))||(requestPath==="/v1/auth/local"&&req.method==="POST");
     if(needsCapability&&!sameCapability(req.headers["x-studio-local-auth"],localCapability)){res.writeHead(403,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify({error:"需要原生窗口或当前Windows账户的CLI/MCP连接凭据"}));return;}
     const readJson = async () => {
@@ -442,7 +445,7 @@ export function createSidecarHttpServer(options:{storyboardIntervalMs?:number;sc
       if (req.method === "GET" && requestPath === "/health") {
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(
-          JSON.stringify({ status: "ok", pid:process.pid, instanceId:process.env.STUDIO_NATIVE_INSTANCE, preferredEncoder:await detectPreferredH264EncoderAsync().catch(()=>"unavailable"), ...(()=>{const challenge=new URL(req.url!,"http://127.0.0.1").searchParams.get("challenge");return localCapability&&challenge&&/^[a-f0-9]{64}$/.test(challenge)?{connectionProof:connectionProof(localCapability,challenge)}:{};})() }),
+          JSON.stringify({ status: "ok", pid:process.pid, instanceId:process.env.STUDIO_NATIVE_INSTANCE, preferredEncoder:await detectPreferredH264EncoderAsync().catch(()=>"unavailable"), ...(ciWebviewProbe?{ciWebviewReady}:{}), ...(()=>{const challenge=new URL(req.url!,"http://127.0.0.1").searchParams.get("challenge");return localCapability&&challenge&&/^[a-f0-9]{64}$/.test(challenge)?{connectionProof:connectionProof(localCapability,challenge)}:{};})() }),
         );
         return;
       }

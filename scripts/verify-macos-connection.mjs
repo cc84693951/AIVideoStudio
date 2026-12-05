@@ -16,6 +16,15 @@ assert(/^http:\/\/127\.0\.0\.1:\d+$/.test(connection.sidecarUrl));
 const challenge=randomBytes(32).toString('hex'),health=await (await fetch(connection.sidecarUrl+'/health?challenge='+challenge)).json();
 assert.equal(health.connectionProof,createHmac('sha256',connection.capability).update(challenge).digest('hex'));
 assert.equal(health.pid,connection.pid);assert.equal(health.instanceId,connection.instanceId);
+// The native WebKit window must independently reach the setup endpoint. Node
+// requests here omit Origin and cannot satisfy this observation.
+let nativeWebviewConnected=false;
+for(let attempt=0;attempt<600;attempt++){
+ const status=await(await fetch(connection.sidecarUrl+'/health')).json();
+ if(status.ciWebviewReady===true){nativeWebviewConnected=true;break;}
+ await new Promise(resolve=>setTimeout(resolve,100));
+}
+assert(nativeWebviewConnected,'Native WebKit frontend did not reach its own local setup service');
 async function api(route,body){
  const response=await fetch(connection.sidecarUrl+route,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Studio-Local-Auth':connection.capability},...(body?{body:JSON.stringify(body)}:{})});
  const value=await response.json();assert(response.ok,JSON.stringify(value));return value;
@@ -26,4 +35,4 @@ const motion=await api('/v1/production/element',{kind:'title',text:'中文原生
 assert(motion);
 const jobs=await api('/v1/batch',{requestId:randomUUID(),items:[{timeline:{projectId:'macos-cleanup-'+randomUUID(),title:'原生退出清理',scenario:'commerce',aspectRatio:'9:16',fps:60,totalDurationSec:300,bgmMood:'none',bgmVolume:0,voiceStemPath:path.join(work,'voice.wav'),shots:[{shotId:'long',role:'scene',headline:'',narration:'退出清理验收',startSec:0,durationSec:300,visualAssetPath:path.join(work,'fixture.png'),motionPreset:'hero_float',preserveOriginalPixels:true}]}}]});
 assert(Array.isArray(jobs)&&jobs.length);
-console.log(JSON.stringify({coreReady:true,pid:connection.pid,sidecarUrl:connection.sidecarUrl,recipeCount:391,motionRendered:true,longJobQueued:true}));
+console.log(JSON.stringify({coreReady:true,nativeWebviewConnected,pid:connection.pid,sidecarUrl:connection.sidecarUrl,recipeCount:391,motionRendered:true,longJobQueued:true}));

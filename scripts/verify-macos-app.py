@@ -16,7 +16,7 @@ payload=app/'Contents/Resources/sidecar'
 with wave.open(str(work/'voice.wav'),'wb') as voice:
  voice.setnchannels(1);voice.setsampwidth(2);voice.setframerate(16000);voice.writeframes(bytes(16000*2*300))
 subprocess.run([str(payload/'runtime/ffmpeg/bin/ffmpeg'),'-v','error','-f','lavfi','-i','color=c=blue:s=64x64','-frames:v','1',str(work/'fixture.png')],check=True)
-env={**os.environ,'STUDIO_STATE_ROOT':str(work/'state'),'STUDIO_EXPORT_ROOT':str(work/'outputs'),'STUDIO_GATEWAY_STATE_ROOT':str(work/'gateway'),'NEOWOW_ALLOW_PAID_DISPATCH':'0','NODE_TLS_REJECT_UNAUTHORIZED':'1','NODE_USE_SYSTEM_CA':'1','PATH':'/usr/bin:/bin:/usr/sbin:/sbin'}
+env={**os.environ,'STUDIO_STATE_ROOT':str(work/'state'),'STUDIO_EXPORT_ROOT':str(work/'outputs'),'STUDIO_GATEWAY_STATE_ROOT':str(work/'gateway'),'STUDIO_CI_WEBVIEW_PROBE':'1','NEOWOW_ALLOW_PAID_DISPATCH':'0','NODE_TLS_REJECT_UNAUTHORIZED':'1','NODE_USE_SYSTEM_CA':'1','PATH':'/usr/bin:/bin:/usr/sbin:/sbin'}
 log=(work/'native.log').open('w')
 process=subprocess.Popen([str(app/'Contents/MacOS/ai-video-studio-shell')],env=env,stdout=log,stderr=log)
 result={'passed':False,'platform':'macOS','arch':platform.machine(),'isolatedState':True,'actualDmgMounted':True,'installedAppCopy':True,'paidDispatchRemainedOff':True}
@@ -37,7 +37,7 @@ try:
  setup=subprocess.run([str(payload/'node'),str(helper),str(payload),str(work)],env=env,capture_output=True,text=True,timeout=180)
  if setup.returncode:raise RuntimeError(setup.stderr)
  own=json.loads(setup.stdout)
- result.update(nativeStartup=True,packagedCli=True,bundledRuntimeAllReady=True,sidecarPid=own['pid'])
+ result.update(nativeStartup=True,packagedCli=True,nativeWebviewConnected=own['nativeWebviewConnected'],bundledRuntimeAllReady=True,sidecarPid=own['pid'])
  children=[]
  for _ in range(100):
   found=subprocess.run(['pgrep','-P',str(own['pid'])],capture_output=True,text=True)
