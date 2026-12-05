@@ -45,7 +45,7 @@ if not (ffmpeg/'bin/ffmpeg').is_file():
  source.parent.mkdir(exist_ok=True)
  extract(fetch(lock['ffmpeg'],'ffmpeg-8.1.4.tar.xz'),source.parent)
  environment={**os.environ,'PKG_CONFIG_PATH':prefix+'/lib/pkgconfig:'+prefix+'/share/pkgconfig','MACOSX_DEPLOYMENT_TARGET':'15.0'}
- run(source/'configure','--prefix='+str(ffmpeg),'--disable-gpl','--disable-nonfree','--disable-autodetect','--enable-zlib','--enable-bzlib','--enable-iconv','--enable-shared','--disable-static','--disable-debug','--disable-doc','--enable-libopenh264','--enable-libass','--enable-libfreetype','--enable-libfontconfig','--enable-libharfbuzz','--enable-libmp3lame','--enable-libopus','--enable-libwebp','--enable-libdav1d','--enable-videotoolbox','--enable-audiotoolbox','--enable-rpath','--extra-cflags=-I'+prefix+'/include','--extra-ldflags=-L'+prefix+'/lib',cwd=source,env=environment)
+ run(source/'configure','--prefix='+str(ffmpeg),'--disable-gpl','--disable-nonfree','--disable-autodetect','--enable-zlib','--enable-bzlib','--enable-iconv','--enable-shared','--disable-static','--disable-debug','--disable-doc','--enable-libopenh264','--enable-libass','--enable-libfreetype','--enable-libfontconfig','--enable-libharfbuzz','--enable-libmp3lame','--enable-libopus','--enable-libwebp','--enable-libdav1d','--enable-videotoolbox','--enable-audiotoolbox','--enable-rpath','--extra-libs=-liconv','--extra-cflags=-I'+prefix+'/include','--extra-ldflags=-L'+prefix+'/lib',cwd=source,env=environment)
  run('make','-j',str(os.cpu_count() or 2),cwd=source,env=environment)
  run('make','install',cwd=source,env=environment)
 
